@@ -1,0 +1,6 @@
+{
+  "name": "Nexus",
+  "description": "A high-fidelity, peer-to-peer real-time group video chat application styled with a clean Tailwind UI and powered by WebRTC.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
