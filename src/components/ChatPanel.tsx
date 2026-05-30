@@ -111,6 +111,27 @@ export default function ChatPanel({
               ) : (
                 messages.map((msg) => {
                   const isMe = msg.senderId === myPeerId;
+                  
+                  if (msg.text.startsWith("🎁 SENT_GIFT:")) {
+                    const parts = msg.text.replace("🎁 SENT_GIFT:", "").trim().split(" | ");
+                    const [_giftId, giftEmoji, giftName] = parts.length === 3 ? parts : ["unknown", "🎁", "Gift"];
+                    return (
+                      <div key={msg.id} className="w-full my-1.5">
+                        <div className="bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-amber-500/5 border border-amber-500/25 p-2.5 rounded-xl flex items-center justify-between text-xs shadow-md animate-pulse">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xl leading-none animate-bounce">{giftEmoji}</span>
+                            <div>
+                              <span className="font-black text-amber-400 text-[8px] uppercase tracking-widest block leading-none mb-0.5">STREAM GIFT</span>
+                              <span className="text-[10px] text-neutral-200">
+                                <span className="font-extrabold text-white">@{msg.senderName}</span> sent <span className="text-amber-300 font-black capitalize">{giftName}</span>!
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <div
                       key={msg.id}

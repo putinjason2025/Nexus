@@ -533,6 +533,82 @@ export default function ClipsFeed({ userName }: ClipsFeedProps) {
     }, 1500);
   };
 
+  // Music catalog from musicians like TikTok
+  const TIKTOK_MUSIC_CATALOG = [
+    { id: "track-billie", title: "Ocean Eyes (Ambient)", artist: "Billie Eilish", genre: "Synth Pop" },
+    { id: "track-weeknd", title: "Blinding Lights (80s Speed)", artist: "The Weeknd", genre: "Synthwave" },
+    { id: "track-daft", title: "Get Lucky (Funk Loop)", artist: "Daft Punk", genre: "Nu-Disco" },
+    { id: "track-kendrick", title: "Humble (Club Punch)", artist: "Kendrick Lamar", genre: "Hip Hop" },
+    { id: "track-zimmer", title: "Interstellar Theme", artist: "Hans Zimmer", genre: "Cinematic" },
+    { id: "track-swift", title: "Blank Space (Sunset Remix)", artist: "Taylor Swift", genre: "Indie Pop" },
+    { id: "track-dualipa", title: "Levitating (Vocal Bounce)", artist: "Dua Lipa", genre: "Electro Pop" }
+  ];
+
+  // Synthesize custom sound using Web Audio API for immersive experience
+  const playSynthesizerSfx = (trackId: string) => {
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+      const ctx = new AudioContextClass();
+      
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      
+      if (trackId === "track-billie") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(220, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 1.2);
+      } else if (trackId === "track-weeknd") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(293.66, ctx.currentTime); // D4
+        osc.frequency.setValueAtTime(329.63, ctx.currentTime + 0.25); // E4
+        osc.frequency.setValueAtTime(440, ctx.currentTime + 0.5); // A4
+      } else if (trackId === "track-daft") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(130.81, ctx.currentTime); // C3
+        osc.frequency.setValueAtTime(196.00, ctx.currentTime + 0.2); // G3
+        osc.frequency.setValueAtTime(164.81, ctx.currentTime + 0.4); // E3
+      } else if (trackId === "track-kendrick") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(80, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 1.0);
+      } else if (trackId === "track-zimmer") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(146.83, ctx.currentTime); // D3
+        osc.frequency.setValueAtTime(220, ctx.currentTime + 0.3); // A3
+        osc.frequency.setValueAtTime(293.66, ctx.currentTime + 0.6); // D4
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.5); // C6
+      }
+      
+      gainNode.gain.setValueAtTime(0.18, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
+      
+      osc.start();
+      osc.stop(ctx.currentTime + 1.6);
+    } catch (err) {
+      console.warn("Audio Context blocked or not supported yet:", err);
+    }
+  };
+
+  const handleApplySound = (clipId: string, track: typeof TIKTOK_MUSIC_CATALOG[0]) => {
+    setAppliedSounds(prev => ({
+      ...prev,
+      [clipId]: {
+        title: track.title,
+        artist: track.artist,
+        previewId: track.id
+      }
+    }));
+    playSynthesizerSfx(track.id);
+    addTemporarySuccessToast(`Applied soundtrack "${track.title} by ${track.artist}" to this video! 🎵🎛️`);
+  };
+
   const handleReportClick = (clipId: string) => {
     setReportClipId(clipId);
     setSelectedReportReason("");
@@ -612,6 +688,12 @@ export default function ClipsFeed({ userName }: ClipsFeedProps) {
   const [selectedReportReason, setSelectedReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
   const [reportSuccess, setReportSuccess] = useState(false);
+
+  // TikTok-style "+" Sound & Connections tab hub structure
+  const [isSoundHubOpen, setIsSoundHubOpen] = useState(false);
+  const [soundHubTab, setSoundHubTab] = useState<"creators" | "music">("creators");
+  const [appliedSounds, setAppliedSounds] = useState<Record<string, { title: string; artist: string; previewId: string }>>({});
+  const [currentlyPreviewingSound, setCurrentlyPreviewingSound] = useState<string | null>(null);
 
   // Chat message helper states
   const [conversations, setConversations] = useState(DEFAULT_CONVERSATIONS);
@@ -1458,6 +1540,21 @@ export default function ClipsFeed({ userName }: ClipsFeedProps) {
                             </div>
                           )}
 
+                          {/* TikTok Style "+" Hub Button in top-right corner of active video player */}
+                          {isActive && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsSoundHubOpen(true);
+                              }}
+                              className="absolute top-4 right-4 z-40 p-2 bg-neutral-950/95 hover:bg-neutral-900 border border-rose-500/35 text-rose-500 hover:text-white rounded-xl shadow-lg flex items-center justify-center cursor-pointer transition-all duration-150 active:scale-95 group hover:border-pink-500/40 backdrop-blur-md pointer-events-auto"
+                              title="TikTok Music and Creators center"
+                            >
+                              <Plus className="w-3.5 h-3.5 stroke-[4] transition-transform duration-300 group-hover:rotate-90 text-rose-400 group-hover:text-pink-400" />
+                              <span className="text-[9px] font-black tracking-wider ml-1 text-rose-400 group-hover:text-pink-400 uppercase">Hub +</span>
+                            </button>
+                          )}
+
                           {/* Dynamic Active Toast inside the Reel container */}
                           <AnimatePresence>
                             {toastMessage && isActive && (
@@ -1556,9 +1653,11 @@ export default function ClipsFeed({ userName }: ClipsFeedProps) {
 
                             {/* Music loop bar */}
                             <div className="flex items-center gap-2 mt-1 shrink-0">
-                              <Music className="w-3.5 h-3.5 text-indigo-400" />
-                              <marquee scrollamount="2" className="text-[9px] font-bold font-mono tracking-wide text-neutral-400 w-44">
-                                Original Audio track generated on Nexus Reels — @{clip.authorName} loop
+                              <Music className="w-3.5 h-3.5 text-pink-400 animate-spin" style={{ animationDuration: "3s" }} />
+                              <marquee scrollamount="2" className="text-[9px] font-bold font-mono tracking-wide text-rose-350 w-44 uppercase">
+                                {appliedSounds[clip.id] 
+                                  ? `🎧 ${appliedSounds[clip.id].title} • by ${appliedSounds[clip.id].artist}`
+                                  : `🎶 Original Audio track generated on Nexus Reels — @${clip.authorName} loop`}
                               </marquee>
                             </div>
                           </div>
@@ -2875,6 +2974,235 @@ export default function ClipsFeed({ userName }: ClipsFeedProps) {
       {/* =========================================================================
           OVERLAYS & FLOATING MODALS
           ========================================================================= */}
+
+      {/* TikTok Sound & Connections Hub Modal */}
+      <AnimatePresence>
+        {isSoundHubOpen && (
+          <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div 
+              className="absolute inset-0 cursor-pointer"
+              onClick={() => setIsSoundHubOpen(false)}
+              aria-hidden="true"
+            />
+            
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              className="w-full max-w-lg bg-neutral-950 border border-neutral-850 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col max-h-[85vh]"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-900 mb-4 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-gradient-to-tr from-rose-500 to-pink-500 rounded-2xl text-white shadow-lg animate-pulse">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm text-neutral-100 uppercase tracking-wider">TikTok Features Hub</h4>
+                    <p className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">Sound synth & follow networks</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsSoundHubOpen(false)}
+                  className="p-1.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Tab Selector buttons */}
+              <div className="flex gap-2 p-1 bg-neutral-900 rounded-2xl border border-neutral-850 mb-4 shrink-0">
+                <button
+                  onClick={() => setSoundHubTab("creators")}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    soundHubTab === "creators"
+                      ? "bg-rose-600 text-white shadow-md shadow-rose-950/20"
+                      : "text-neutral-400 hover:text-neutral-250 hover:bg-neutral-850"
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Follow Creators</span>
+                </button>
+                <button
+                  onClick={() => setSoundHubTab("music")}
+                  className={`flex-1 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    soundHubTab === "music"
+                      ? "bg-rose-600 text-white shadow-md shadow-rose-950/20"
+                      : "text-neutral-400 hover:text-neutral-250 hover:bg-neutral-850"
+                  }`}
+                >
+                  <Music className="w-4 h-4" />
+                  <span>Musician Soundtracks</span>
+                </button>
+              </div>
+
+              {/* Content Panel Scroll Area */}
+              <div className="flex-1 overflow-y-auto pr-1 space-y-4 min-h-0 min-w-0">
+                {soundHubTab === "creators" ? (
+                  <div className="space-y-2.5">
+                    <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl text-[10px] text-indigo-300 leading-relaxed font-semibold">
+                      🤝 <strong>Follow Network Engine:</strong> Connect with innovative creators. Following updates their video clip lists inside your dedicated <strong>"Following"</strong> and <strong>"Friends"</strong> tabs instantly.
+                    </div>
+                    
+                    <div className="grid grid-cols-1 gap-2">
+                      {(Array.from(new Set(clips.map(c => c.authorName))) as string[]).map((authorName) => {
+                        const creatorClips = clips.filter(c => c.authorName === authorName);
+                        const isFollowing = creatorClips[0]?.isFollowingAuthor || false;
+                        const mainClip = creatorClips[0];
+                        const followerEstimate = (creatorClips.length * 3 + authorName.length) * 1150 + 2450;
+                        
+                        return (
+                          <div 
+                            key={`hub-creator-${authorName}`}
+                            className="p-3 bg-neutral-900/60 border border-neutral-850 hover:border-neutral-750 rounded-2xl flex items-center justify-between gap-3 transition-colors"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-550 to-pink-600 p-0.5 flex items-center justify-center text-white text-xs font-black select-none uppercase">
+                                <div className="w-full h-full rounded-full bg-neutral-950 flex items-center justify-center">
+                                  {authorName.slice(0, 2)}
+                                </div>
+                              </div>
+                              <div className="text-left">
+                                <h5 className="font-extrabold text-[11px] text-neutral-100 flex items-center gap-1.5">
+                                  @{authorName}
+                                  {creatorClips.length > 1 && (
+                                    <span className="p-0.5 px-1.5 bg-rose-500/10 text-rose-450 border border-rose-500/20 text-[8px] font-black uppercase rounded">
+                                      PRO
+                                    </span>
+                                  )}
+                                </h5>
+                                <p className="text-[9px] text-neutral-500 font-bold uppercase tracking-wider">
+                                  {followerEstimate.toLocaleString()} followers • {creatorClips.length} Reels
+                                </p>
+                              </div>
+                            </div>
+                            
+                            <button
+                              onClick={() => {
+                                if (mainClip) {
+                                  handleFollowToggle(mainClip.id);
+                                  addTemporarySuccessToast(
+                                    isFollowing 
+                                      ? `Unfollowed @${authorName}.` 
+                                      : `Successfully followed @${authorName}! 🎉✨`
+                                  );
+                                }
+                              }}
+                              className={`p-1.5 px-4 rounded-xl text-[9px] uppercase font-bold tracking-widest cursor-pointer transition-colors border ${
+                                isFollowing
+                                  ? "bg-transparent border-neutral-700 text-neutral-450 hover:text-white hover:border-rose-500"
+                                  : "bg-rose-600 border-rose-700 text-white hover:bg-rose-500 hover:scale-103"
+                              }`}
+                            >
+                              {isFollowing ? "Following" : "+ Follow"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-[10px] text-rose-350 leading-relaxed font-semibold">
+                      ⚡ <strong>Soundtrack Wave Synthesizer:</strong> Tap preview to hear high-fidelity synthesized musical sound waves, and apply sounds to currently playing video loops on TikTok Reels.
+                    </div>
+
+                    <div className="space-y-2">
+                      {TIKTOK_MUSIC_CATALOG.map((track) => {
+                        const isCurrentlyPlaying = currentlyPreviewingSound === track.id;
+                        const isAppliedOnActive = activeClip && appliedSounds[activeClip.id]?.previewId === track.id;
+                        
+                        return (
+                          <div
+                            key={track.id}
+                            className={`p-3 rounded-2xl border transition-all duration-150 flex items-center justify-between gap-3 ${
+                              isAppliedOnActive 
+                                ? "bg-rose-500/5 border-rose-500/40 shadow-md"
+                                : "bg-neutral-900/60 border-neutral-850 hover:border-neutral-750"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isCurrentlyPlaying) {
+                                    setCurrentlyPreviewingSound(null);
+                                  } else {
+                                    setCurrentlyPreviewingSound(track.id);
+                                    playSynthesizerSfx(track.id);
+                                  }
+                                }}
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110 active:scale-95 cursor-pointer shadow-md ${
+                                  isCurrentlyPlaying
+                                    ? "bg-rose-500 text-white animate-pulse"
+                                    : "bg-neutral-900 border border-neutral-800 text-rose-450 hover:text-rose-400"
+                                }`}
+                                title="Preview Track Sound"
+                              >
+                                {isCurrentlyPlaying ? (
+                                  <span className="flex gap-0.5 items-end justify-center h-3 w-4">
+                                    <span className="w-0.5 h-3 bg-white origin-bottom animate-soundwave1 rounded-full shrink-0" />
+                                    <span className="w-0.5 h-1.5 bg-white origin-bottom animate-soundwave2 rounded-full shrink-0" />
+                                    <span className="w-0.5 h-2.5 bg-white origin-bottom animate-soundwave3 rounded-full shrink-0" />
+                                  </span>
+                                ) : (
+                                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                                )}
+                              </button>
+                              
+                              <div className="text-left">
+                                <h5 className={`font-black text-[11px] uppercase tracking-wide leading-none ${
+                                  isAppliedOnActive ? "text-rose-400" : "text-neutral-100"
+                                }`}>
+                                  {track.title}
+                                </h5>
+                                <p className="text-[10px] text-neutral-500 font-bold mt-1 uppercase tracking-wider">
+                                  {track.artist} • <span className="text-indigo-400">{track.genre}</span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {activeClip ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApplySound(activeClip.id, track)}
+                                  className={`p-1.5 px-3 rounded-xl text-[9px] uppercase font-black tracking-widest cursor-pointer transition-colors border ${
+                                    isAppliedOnActive
+                                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-default"
+                                      : "bg-indigo-650 hover:bg-indigo-550 border-indigo-700 text-white hover:scale-103"
+                                  }`}
+                                  disabled={isAppliedOnActive}
+                                >
+                                  {isAppliedOnActive ? "Applied" : "Use Sound"}
+                                </button>
+                              ) : (
+                                <span className="text-[8px] text-neutral-550 font-bold uppercase">No active reel</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="pt-3 border-t border-neutral-900 flex justify-end gap-2 shrink-0 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setIsSoundHubOpen(false)}
+                  className="bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 text-neutral-300 hover:text-white p-2.5 px-5 rounded-2xl text-[9px] uppercase font-black tracking-widest transition-all cursor-pointer"
+                >
+                  Close Hub
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* 5. Content Report Modal */}
       <AnimatePresence>

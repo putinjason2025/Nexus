@@ -13,6 +13,7 @@ import {
   Users,
   ShieldCheck,
   Smile,
+  Music,
 } from "lucide-react";
 
 interface ControlBarProps {
@@ -29,6 +30,8 @@ interface ControlBarProps {
   onToggleChat: () => void;
   onLeave: () => void;
   onTriggerReaction: (emoji: string) => void;
+  onOpenMusicOverlay: () => void;
+  activeMusic?: string | null;
 }
 
 export default function ControlBar({
@@ -45,6 +48,8 @@ export default function ControlBar({
   onToggleChat,
   onLeave,
   onTriggerReaction,
+  onOpenMusicOverlay,
+  activeMusic,
 }: ControlBarProps) {
   const [copied, setCopied] = useState(false);
   const [showReactions, setShowReactions] = useState(false);
@@ -158,6 +163,20 @@ export default function ControlBar({
             </div>
           )}
         </div>
+
+        {/* Music Overlay Button */}
+        <button
+          id="control-toggle-music"
+          onClick={onOpenMusicOverlay}
+          title="Select and Apply Background Music track"
+          className={`p-3.5 rounded-xl border flex items-center justify-center transition-all duration-200 cursor-pointer ${
+            activeMusic
+              ? "bg-rose-600 text-white border-rose-700 shadow-md shadow-rose-500/10"
+              : "bg-neutral-850 hover:bg-neutral-800 text-neutral-250 border-neutral-800 hover:text-white"
+          }`}
+        >
+          <Music className={`w-5 h-5 ${activeMusic ? "animate-spin" : ""}`} style={{ animationDuration: activeMusic ? "4s" : "0s" }} />
+        </button>
 
         {/* Copy Meeting Link */}
         <button
